@@ -284,19 +284,6 @@ refuses, catchably, as `<door>: … (in prelude.<construct>)`:
   first, then the registry; both steps are doors. The `hint` field only locates candidates; the
   member's `isCanonical v k` decides, and nothing is minted.
 
-### Retired: `toposort`
-
-`toposort` used to live here, vendored verbatim from `nixpkgs lib/lists.nix` along with its
-internal `listDfs` and list-reverse helpers. It is gone. Ordering has one owner in the gen
-ecosystem and it is [gen-graph](https://github.com/sini/gen-graph): use `gen-graph.topoOrder`,
-which is Kahn 1962 over an accessor and returns `{ ok = true; order; }` or
-`{ ok = false; cycles; }` rather than `{ result }` / `{ cycle; loops; }`.
-
-Two guarantees went with the copy and are not reproduced anywhere: **byte-compatibility with
-`nixpkgs lib.toposort`**, and the **polymorphism** that let it order integers and attrset
-records directly. gen-graph's accessor is string-keyed; non-string nodes reach it through an
-explicit `keyOf` projection. `sort` — the primitive comparator sort — stays here.
-
 ### gen-prelude-original (no nixpkgs equivalent)
 
 Four helpers with no `nixpkgs.lib` counterpart, so they are covered by the
@@ -379,7 +366,7 @@ oracle the fidelity suite compares against — the lib itself pulls nothing). It
   roster regardless of whether a given library takes a dependency.
 
 - **`prelude`** (56) — readable literal-expectation sanity checks (`genAttrs`, `unique`,
-  `filterAttrs`, `fix`, the `toposort` retirement + its `sort` control, empty-list throw, `groupBy` basic +
+  `filterAttrs`, `fix`, the `toposort` absence + its `sort` control, empty-list throw, `groupBy` basic +
   empty + collision-order stability, plus the gen-prelude-originals `dedupByKey`
   first-occurrence + null-keep + empty, `indexOf` present/absent/first, `findFirst`
   match/default, and `iterateBounded` count + ignored elements + empty bound + surplus-step
