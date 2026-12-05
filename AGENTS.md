@@ -117,8 +117,8 @@ first line of each):
   `next`, the contract of the step its body returns (OQ16 *nest*); a positional step publishes
   `{ positional; next; }`. It is the one source: `__functionArgs` and the door's check are derived
   from it, so a reader reads the contract here and never re-derives it. A door is told by
-  `isAttrs (v.__contract or null)`: gen-bind's contract records carry `__contract = true`, a
-  different meaning under the same spelling, which `? __contract` alone cannot tell from a door.
+  `isAttrs (v.__contract or null)`. No other library writes the key: gen-bind's contract records
+  carry no marker field.
 
 ## Entry points by task
 
