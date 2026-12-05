@@ -493,7 +493,7 @@ let
   # `name`, `required`, `optional`, `open` and `next` and nothing else, so a `next` spec naming its
   # own `optionsStep` (the OUTER door, `optionsStep = options;`) is never forced here: that is the
   # circular read the construction must not make. A POSITIONAL node, `{ positional = "<operand>";
-  # next; }`, is a plain-lambda step between two record steps (`memo.build`'s `engine`): its flat
+  # next; }`, is a plain-lambda step between two record steps (`memo.evaluate`'s `engine`): its flat
   # contract is the operand's name, and it publishes the record step behind it as its own `next`.
   contractOf =
     spec:
