@@ -109,6 +109,17 @@ Every refusal of the door constructs reads `<door>: … (in prelude.<construct>)
 
 **Internal, not exported**: `findFirstIndex` (the shared stack-safe scan under `findFirst`/`indexOf`), `edgesOf` and `uncertified` (the edge walk and shape check under `absorb`), and `parse` in `lib/pattern-shape.nix` (the anchored XML parse under `patternOf`, which `ci/tests/pattern-shape.nix` imports from the unit file to drive perturbed renderings to their refusal). `replaceStrings` and `split` are inherited from `builtins` in the `let` block for internal use only and are **not** re-exported.
 
+**`__` keys crossing the boundary** (R12 stated contracts; the census that reads these lines takes the
+first line of each):
+
+- `__contract` — writer `mkDoor` (`lib/default.nix`, the value `contractOf spec`), published through `door` and `resolve`; readers the record step's `optionsStep` guard in `mkDoor`, `door`'s own spec check and the `next` drift guard (same file); read by gen-aspects (`ci/tests/doors.nix`), gen-assemble (`ci/tests/door-checks.nix`, `ci/tests/identifier-doors.nix`), gen-bind (`ci/tests/door-checks.nix`), gen-class (`ci/tests/door-checks.nix`), gen-delivery (`ci/tests/doors.nix`), gen-dispatch (`ci/tests/door-checks.nix`), gen-graph (`lib/partition.nix`, which re-publishes a door's contract; `ci/tests/doors.nix`, `ci/tests/traverse.nix`), gen-inspect (`ci/tests/doors.nix`), gen-link (`ci/tests/doors.nix`, `ci/tests/minting.nix`), gen-memo (`ci/tests/door-checks.nix`), gen-merge (`ci/tests/door-checks.nix`), gen-product (`ci/tests/quotient.nix`), gen-program (`ci/tests/door-checks.nix`, `ci/tests/staging.nix`), gen-schema (`ci/tests/door-checks.nix`), gen-scope (`lib/door.nix`, which re-publishes a checked door's contract; `ci/tests/door-checks.nix`), gen-settings (`ci/tests/door-checks.nix`) and gen-types (`ci/tests/types-validate.nix`); pinned by gen (`ci/surface-paths.nix`) and walked by gen (`ci/mkgenlibs-eval.nix`):
+  a door's field contract as data, `{ name; required; optional; open; }`, and on a chained door
+  `next`, the contract of the step its body returns (OQ16 *nest*); a positional step publishes
+  `{ positional; next; }`. It is the one source: `__functionArgs` and the door's check are derived
+  from it, so a reader reads the contract here and never re-derives it. A door is told by
+  `isAttrs (v.__contract or null)`: gen-bind's contract records carry `__contract = true`, a
+  different meaning under the same spelling, which `? __contract` alone cannot tell from a door.
+
 ## Entry points by task
 
 | Task                                                               | Reach for                                                                                                              |
