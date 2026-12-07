@@ -1,4 +1,4 @@
-# NESTED PER-STEP CONTRACTS — `door`'s `next` (den-hoag-ak8va; OQ16 "nest", owner 2026-09-28).
+# NESTED PER-STEP CONTRACTS — `door`'s `next` (owner-ruled 2026-09-28).
 #
 # A chained door publishes its next step's contract AS DATA, `__contract.next`, from a spec bound
 # once and used both as `next` and in the body's `door`. At application the door refuses, by name,

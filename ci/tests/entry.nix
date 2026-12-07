@@ -1,7 +1,7 @@
 # THE STANDALONE ENTRY, AND WHAT A ZERO-DEPENDENCY LEAF OWES.
 #
 # gen-prelude depends on nothing, but its root is a NULLARY FUNCTION rather than a bare value
-# (den-hoag-iev2q, arm (a) of the leaf-entry fork): the uniform entry call across the whole
+# (a ruling on the leaf-entry fork): the uniform entry call across the whole
 # roster is the literal `import ./. { }`, leaf or not, and it is total now rather than needing
 # the old arity dispatch (`if builtins.isFunction v then v { } else v`) that a bare-value root
 # forced on every caller. gen-prelude gaining a dependency later changes what the empty pattern

@@ -1,9 +1,9 @@
-# `patternOf` (den-hoag-gtwxg U1): the shape of a function's pattern, read through the one XML
+# `patternOf`: the shape of a function's pattern, read through the one XML
 # binding in `lib/pattern-shape.nix`. Every expectation below is written by hand, not derived from
 # the reader. `tests` holds the values and the rendering pin; `testsError` pins each refusal by name,
 # including the perturbed renderings that show the parse refuses rather than misreads, each in a
 # short form the prefix decides and a long form the skeleton decides. The unit file is imported
-# directly for its `parse`, which `lib/default.nix` does not publish (den-hoag-gtwxg C2).
+# directly for its `parse`, which `lib/default.nix` does not publish.
 { genPrelude, ... }:
 let
   inherit (genPrelude) door patternOf;
@@ -162,7 +162,7 @@ let
 in
 {
   flake.tests.pattern-shape = {
-    # A nested functor, which the call protocol applies (den-hoag-b6nyh G3): the shape is the head
+    # A nested functor, which the call protocol applies (G3): the shape is the head
     # the walk reaches, here `x: x`.
     test-reads-a-nested-functor = {
       expr = patternOf { __functor = self: { __functor = self: x: x; }; };

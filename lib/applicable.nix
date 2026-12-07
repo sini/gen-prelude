@@ -1,4 +1,4 @@
-# What Nix can apply, and the function it applies (den-hoag-b6nyh, after gen-bind's den-hoag-k0whn
+# What Nix can apply, and the function it applies (after gen-bind's
 # machine, which answers the verdict only). Nix calls a set carrying `__functor` by pushing the set
 # and calling its `__functor`, so `f x` is `(f.__functor f) x`, and `__functor` may itself be such a
 # set. `applicability` runs that machine for one unknown argument and answers `{ verdict; head; }`:

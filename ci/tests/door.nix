@@ -1,12 +1,12 @@
-# THE DOOR CONSTRUCTS — `checkOptions`, `checkRequired`, `resolve` (den-hoag-7gp66 P1).
+# THE DOOR CONSTRUCTS — `checkOptions`, `checkRequired`, `resolve`.
 #
 # `tests` pins what each construct ANSWERS and that every refusal is CATCHABLE (ADR-0025 item 1);
 # `testsError` pins which refusal fired and that it names the door first (R6). Each refusal cell
 # sits beside an admission cell on the same fixture, so an implementation that refuses everything
 # reds the admissions and one that admits everything reds the refusals.
 #
-# The resolver's verdict is the MEMBER's. The fixture supplies gen-schema's (den-hoag-a4158 arm
-# (d)): the stamp and every identity-key value equal the candidate's. The cells below pin the
+# The resolver's verdict is the MEMBER's. The fixture supplies gen-schema's
+# verdict: the stamp and every identity-key value equal the candidate's. The cells below pin the
 # skeleton around it: the hint locates and never decides, the entry is the answer, and the index
 # forces no field but the hint.
 { genPrelude, ... }:
@@ -155,7 +155,7 @@ in
     };
   };
 
-  # `checkGuarded` (v1.2, den-hoag-7gp66 premise 7): a record field is refused BY NAME when it
+  # `checkGuarded`: a record field is refused BY NAME when it
   # collides with a sibling options step's own declared names; every other field keeps R5's
   # unchanged width subtyping (cell G10-ctl at the unit level, mirrored here).
   flake.tests.door-guarded = {
@@ -208,7 +208,7 @@ in
       expr = refused (r "nope");
       expected = true;
     };
-    # den-hoag-3w9e7 arm (a): an identifier is a string, so an int is the wrong form.
+    # An identifier is a string, so an int is the wrong form.
     test-int-identifier-refused-catchably = {
       expr = refused (r 1);
       expected = true;
@@ -381,7 +381,7 @@ in
       };
     };
 
-  # ONE SOURCE (den-hoag-7jltk): each checker throws EXACTLY `refusals.<name>` of its own arguments,
+  # ONE SOURCE: each checker throws EXACTLY `refusals.<name>` of its own arguments,
   # the published text downstream cells compose their expectations through. The pair with
   # `door-refusals` above is the oracle: a checker that stops throwing its renderer reds a cell
   # here, and a renderer whose wording moves reds the literal pin there.

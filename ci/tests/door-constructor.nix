@@ -1,4 +1,4 @@
-# THE DOOR CONSTRUCTOR — `door` — AND THE FUNCTOR-AWARE READERS (den-hoag-7gp66 P2, den-hoag-49yxv).
+# THE DOOR CONSTRUCTOR — `door` — AND THE FUNCTOR-AWARE READERS.
 #
 # The P2 spec's cells D0–D5 (D4, the vocabulary walk, is the hub's). Every refusal cell forces the
 # WHNF of the APPLICATION only — `seq (d args) null` — and never `deepSeq`: a `deepSeq` cell reads a
@@ -47,12 +47,12 @@ let
     optional = [ "maxDepth" ];
   } (o: record (r: id: [ id ]));
 
-  # (v1.2, den-hoag-7gp66 premise 7, cells G10/G10-ctl) a chained door whose record step guards
+  # (cells G10/G10-ctl) a chained door whose record step guards
   # against its own options step: `optionsStep` names the OUTER, already-built door
   # (`guardedOptionsStep`), even though that door's own definition calls back into
   # `guardedRecord` — the contract thunk is independent of the functor thunk.
-  # The record step's spec is bound once and published as the options step's `next`
-  # (den-hoag-ak8va): a record step naming its `optionsStep` is refused unless that door declares it.
+  # The record step's spec is bound once and published as the options step's `next`:
+  # a record step naming its `optionsStep` is refused unless that door declares it.
   guardedRecordSpec = {
     name = "gen-probe.guarded";
     required = [ "rules" ];
@@ -187,7 +187,7 @@ in
       expected = [ "a" ];
     };
 
-    # G10 (v1.2, den-hoag-7gp66 premise 7): an option of the door's own options step, given on
+    # G10: an option of the door's own options step, given on
     # the record step instead, is refused by name rather than silently admitted and ignored.
     test-G10-misplaced-option-refused-at-record-step = {
       expr = refusedAtApplication (
@@ -318,7 +318,7 @@ in
     };
 
     # The constructor is itself a door over its own spec record, and `resolve` is built from it.
-    # `optionsStep` (v1.2, den-hoag-7gp66 premise 7) joined the spec's own optional field set.
+    # `optionsStep` joined the spec's own optional field set.
     test-door-publishes-its-own-contract = {
       expr = functionArgs door;
       expected = {
@@ -469,7 +469,7 @@ in
       };
       # A door carries no retired fields (owner, 2026-09-28: pre-release, a retired name is carried
       # nowhere): `retired` is an unknown spec field like any other, so a door's former option is
-      # refused by the plain unknown-option check, with no replacement text (den-hoag-c54n4).
+      # refused by the plain unknown-option check, with no replacement text.
       test-door-spec-retired-is-an-unknown-option = {
         expr = door {
           name = "gen-probe.door";

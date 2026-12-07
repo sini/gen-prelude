@@ -1,4 +1,4 @@
-# The applicability walk (den-hoag-b6nyh U1, `lib/applicable.nix`): what Nix can apply, and the
+# The applicability walk (`lib/applicable.nix`): what Nix can apply, and the
 # head the argument meets. Every expectation is written by hand. A reached head is shown by applying
 # it to 41, since a function has no equality; the leaf answers 42. `tests` holds the verdicts, heads,
 # readers and kind texts; `testsError` pins that `applicablePatternOf` refuses an unapplicable value
@@ -318,7 +318,7 @@ in
 
   # `isFunction` and `functionArgs` give nixpkgs' answer (after nixpkgs PR #574597) on a nested
   # functor, the four values of nixpkgs issue #574571 and its fix, and on a chain of exactly the
-  # bound in both shapes (den-hoag-b6nyh G4, G5).
+  # bound in both shapes (G4, G5).
   flake.tests.readers-nested = {
     test-isFunction-reads-a-nested-functor = {
       expr = map isFunction nestedReaders;

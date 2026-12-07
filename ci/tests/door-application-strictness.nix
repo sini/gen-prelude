@@ -1,4 +1,4 @@
-# `resolve`'S REGISTRY CHECK FIRES AT APPLICATION, NOT ONLY BEHIND A DOOR CALL (den-hoag-7gp66 P2).
+# `resolve`'S REGISTRY CHECK FIRES AT APPLICATION, NOT ONLY BEHIND A DOOR CALL.
 #
 # `door.nix` proves every `resolve` refusal is catchable, but only by applying the returned door to
 # a `ref` — and that leaves the gap this file closes: `resolve` is curried (`r: … in door: ref: …`),

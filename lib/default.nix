@@ -296,7 +296,7 @@ let
           throw "gen-prelude.getAttrByPath: attribute path '${concatStringsSep "." path}' not found"
       ) attrs path;
 
-  # ── THE DOOR CONSTRUCTS (den-hoag-7gp66 P1) ──
+  # ── THE DOOR CONSTRUCTS ──
   #
   # Three checks every published door shares, so each has ONE definition: the closed options set
   # and the open data record (R5), and the reference resolver (R1). Each refusal reads
@@ -306,7 +306,7 @@ let
   # refuses an unknown argument, and a native required formal a missing one, past `tryEval`.
   # gen-prelude-original (no nixpkgs equivalent) → literal-expectation tested.
   #
-  # `refusals` — THE TEXT OF EVERY REFUSAL A DOOR'S CALLER CAN MEET, as values (den-hoag-7jltk). Each
+  # `refusals` — THE TEXT OF EVERY REFUSAL A DOOR'S CALLER CAN MEET, as values. Each
   # checker below throws exactly `refusals.<name> <its own arguments>`, so the published text and the
   # thrown text are one expression and cannot drift. A downstream cell composes its expected message
   # through these with its OWN literal door, field and accepted set, and so keeps every assertion
@@ -377,8 +377,8 @@ let
       if missing == [ ] then record else throw (refusals.missingField door required (head missing));
 
   # `checkGuarded door guardName guardedNames record` — a data record's field is refused BY NAME
-  # when it is also one of a SIBLING options step's own declared names (den-hoag-7gp66 v1.2,
-  # premise 7: R5's width subtyping applied where it should not reach — a chained door's record
+  # when it is also one of a SIBLING options step's own declared names
+  # (R5's width subtyping applied where it should not reach — a chained door's record
   # step silently admitted, then ignored, an option that belonged on its own options step one
   # position earlier). `guardedNames` is always DERIVED from the sibling's own `__contract`
   # (`required ++ optional`), never hand-written, so it cannot drift from what that door actually
@@ -391,7 +391,7 @@ let
     in
     if hits == [ ] then record else throw (refusals.guardedField door guardName (head hits));
 
-  # ── the readers (den-hoag-7gp66 P2-OQ15 arm (i); den-hoag-b6nyh) ──
+  # ── the readers ──
   # nixpkgs' `lib.isFunction` / `lib.functionArgs` (lib/trivial.nix, after nixpkgs PR #574597):
   # FUNCTOR-AWARE, through a `__functor` that is itself a functor or returns one. They give nixpkgs'
   # answer on every functor chain within `applicableLevels` `__functor` steps, and beyond it a named
@@ -465,8 +465,8 @@ let
     ;
 
   # `door { name; required ? [ ]; optional ? [ ]; open ? false; } body` — a published door that
-  # takes a RECORD step and publishes its field contract AS DATA (den-hoag-49yxv, defaulted and
-  # reversible; C′). The result is a functor in nixpkgs' `setFunctionArgs` convention:
+  # takes a RECORD step and publishes its field contract AS DATA (defaulted and
+  # reversible). The result is a functor in nixpkgs' `setFunctionArgs` convention:
   #   `__contract`     the contract itself, `{ name; required; optional; open; }` — the one source;
   #   `__functionArgs` DERIVED from it (required ↦ false, optional ↦ true), so `functionArgs` and the
   #                    ADR-0035 vocabulary walk read the door's fields, and the map cannot disagree
@@ -488,7 +488,7 @@ let
   # step is its own door, and `functionArgs` reads the first step. `mkDoor` is the unchecked core;
   # the published `door` is itself a door over its own spec record.
   # `contractOf spec` — a step's published contract, and through `next` every later step's
-  # (den-hoag-ak8va; OQ16 "nest", owner 2026-09-28): the range of the step's arrow contract,
+  # (owner-ruled 2026-09-28): the range of the step's arrow contract,
   # published as data under the same normal form as its domain (Findler & Felleisen 2002). It reads
   # `name`, `required`, `optional`, `open` and `next` and nothing else, so a `next` spec naming its
   # own `optionsStep` (the OUTER door, `optionsStep = options;`) is never forced here: that is the
@@ -523,7 +523,7 @@ let
         listToAttrs (map (n: nameValuePair n false) required)
         // listToAttrs (map (n: nameValuePair n true) optional);
       # Every binding here is a thunk per door built, so the guard is bound only on the branch that
-      # reads it. (v1.2, den-hoag-7gp66 premise 7) `optionsStep` is an already-built sibling door,
+      # reads it. `optionsStep` is an already-built sibling door,
       # consulted only under `open = true`; `guardedNames` is DERIVED from its `__contract`, never
       # hand-written. Forcing `.__contract` never forces `.__functor`, so this can name the OUTER,
       # already-built door of a chain (`optionsStep = dispatch;`) with no circular-evaluation
@@ -660,7 +660,7 @@ let
   # required and optional is refused by name there: the derived map would publish it optional
   # (`//` keeps the right side) while the check requires it, so map and check would disagree.
   #
-  # THE ANCHOR (den-hoag-ak8va OQ-2, defaulted and reversible): a record step naming its
+  # THE ANCHOR (defaulted and reversible): a record step naming its
   # `optionsStep` is the second step of that door's chain, so the options step must publish THIS
   # step's contract as its next record step, exactly. An undeclared chain and a same-name drift
   # (a `next` that names the family but not the step) are both refused here, once per `door spec`
@@ -710,12 +710,12 @@ let
   # `resolve { hint ? "name"; form ? "an attrset"; } { entries; isCanonical; } door ref` — a reference,
   # written as an identifier or as a declaration value, to its IDENTIFIER (R1).
   #
-  # - An identifier is a STRING (den-hoag-3w9e7 arm (a)) and must name an entry.
+  # - An identifier is a STRING and must name an entry.
   # - A declaration is an attrset. Its `hint` field LOCATES candidates and never decides: the entry
   #   of that name is tried first, then every entry whose own `hint` field agrees. The VERDICT is the
   #   member's `isCanonical v k` — "v is the canonical entry `entries.${k}`" — which this library
   #   cannot know: it reads the member's own layout (gen-schema: stamp equality and identity-key
-  #   value equality, den-hoag-a4158). It must answer a bool or throw, and it mints nothing
+  #   value equality). It must answer a bool or throw, and it mints nothing
   #   (ADR-0034: a comparison mints nothing). The first candidate that passes is the answer, UNLESS
   #   more than one candidate passes: that is ambiguity (gate C2), refused by name naming every
   #   candidate. Ambiguity is a property of `entries`, not of the mint — an injective mint stops one
@@ -798,12 +798,12 @@ let
     )
   );
 
-  # ── THE QUOTIENT RULE (den-hoag-kunjm) ──────────────────────────────────────────────────────
+  # ── THE QUOTIENT RULE ───────────────────────────────────────────────────────────────────────
   # A collapse of data equal under `==` but differing in string context identifies nodes, and a
   # quotient keeps the incident edges it can read: the kept datum carries the UNION of its twins'
   # dependency edges where it can carry them, and a collapse that would visibly lose one is refused.
   # One home for every `==`-collapsing site in the roster (gen-view's dedup and set union,
-  # gen-scope's `set` and `mergeAttrsDeep` folds), so the rule is stated once (den-hoag-izo7a).
+  # gen-scope's `set` and `mergeAttrsDeep` folds), so the rule is stated once.
 
   # `edgesOf v` — the dependency edges of `v`, as one empty string carrying their union. It stops
   # at a coercion, in `toJSON`'s priority: a `__toString` set is read through its string, else a
@@ -982,13 +982,13 @@ in
   # gen-prelude-original (no nixpkgs equivalent) → literal-expectation tested, not fidelity.
   inherit iterateBounded;
 
-  # absorb site kept twins — the quotient rule's one construction (den-hoag-kunjm): `kept` carrying
+  # absorb site kept twins — the quotient rule's one construction: `kept` carrying
   # its `==` twins' store-context edges, or a refusal thrown under the caller's own door name
   # (`site.fn`). `edgesOf` and `uncertified` under it are internal. gen-prelude-original.
   inherit absorb;
 
   # renderValue v — TOTAL RENDERING OF A CALLER VALUE INSIDE A REFUSAL. The one shared renderer
-  # (den-hoag-shared-refusal-renderer-6wtos) behind gen-scope's `resolveClaims` refusals, every
+  # behind gen-scope's `resolveClaims` refusals, every
   # gen-view `refuse` site and gen-merge's conflict refusal. A refusal is built at the moment
   # something has already gone wrong, and it renders exactly the value that was wrong: `toJSON`
   # aborts on a function at any depth and overflows on a cyclic value, and string interpolation
@@ -1006,7 +1006,7 @@ in
   # never deeper — so a cyclic value, a set with a throwing field and a set holding functions all
   # render as `<a set>`. It returns a string for every value whose WHNF evaluates. A list element
   # whose WHNF throws catchably renders the whole list as `<a list>` (the `tryEval` is gen-harness
-  # `fail-message.nix`'s third defence, den-hoag-t9ug0). A value or element whose WHNF aborts
+  # `fail-message.nix`'s third defence). A value or element whose WHNF aborts
   # uncatchably (`abort`, `1 + "a"`, a missing attribute) still aborts, and a top-level `throw` or
   # failed `assert` propagates as the value's own error: no render can observe a value it cannot
   # reach. It RENDERS and never ADDRESSES: two different lambdas render alike, which a message may
@@ -1123,8 +1123,8 @@ in
   # nixpkgs `lib.isStringLike` (lib/strings.nix), vendored verbatim: a string, a path, or a set
   # `toString` coerces (an `outPath` set, which every derivation is, or a `__toString` set).
   isStringLike = x: builtins.isString x || builtins.isPath x || x ? outPath || x ? __toString;
-  # The door constructs (den-hoag-7gp66 P1; checkGuarded is v1.2), defined above, and the text of
-  # their refusals (den-hoag-7jltk), which each throws verbatim.
+  # The door constructs, defined above, and the text of
+  # their refusals, which each throws verbatim.
   inherit
     refusals
     checkGuarded

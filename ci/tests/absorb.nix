@@ -1,4 +1,4 @@
-# `absorb` (den-hoag-kunjm's quotient rule; its home here is den-hoag-izo7a): a kept datum carries
+# `absorb` (the quotient rule, whose home is here): a kept datum carries
 # the union of its `==` twins' store-context edges, and a collapse that would lose one is refused
 # under the CALLER's door name, verbatim. `tests` holds the values, `testsError` each refusal's text.
 # Every context below is a `toFile` store path, so each count is the number of distinct paths.

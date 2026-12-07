@@ -1,5 +1,5 @@
 # `patternOf f` — the shape of a function's pattern, the third functor-aware reader beside
-# `isFunction` / `functionArgs` (den-hoag-gtwxg; the readers are den-hoag-7gp66 P2-OQ15 arm (i)).
+# `isFunction` / `functionArgs`.
 #
 #   patternOf : function -> { kind; formals; ellipsis; }
 #
@@ -20,7 +20,7 @@
 # catchable `throw "gen-prelude.patternOf: …"`, so a reader of `kind` is never refused on `formals`.
 #
 # This file is its own unit so that `parse` is reachable by the ci cells that feed it perturbed
-# renderings; `lib/default.nix` publishes `patternOf` only (den-hoag-gtwxg C2).
+# renderings; `lib/default.nix` publishes `patternOf` only.
 { isFunction, functionArgs }:
 let
   inherit (builtins)
@@ -67,7 +67,7 @@ let
     in
     concatStringsSep "\"" (genList piece (if pieces < 6 then pieces else 6));
 
-  # ★ THE ONE XML BINDING (den-hoag-a48xt arm (a), owner: "it may use (a) so long as it is well
+  # ★ THE ONE XML BINDING (option (a), owner: "it may use (a) so long as it is well
   # documented and commented"). `patternOf` below is its only caller and holds the library's only
   # `builtins.toXML` call; `parse` reads what that call renders.
   #
@@ -94,7 +94,7 @@ let
   # overflows the C stack on Determinate and Lix, past `tryEval`: it reads the first `prefixLength`
   # characters, and where those do not match a longer rendering, its token skeleton instead.
   #
-  # OPTION (c), documented beside (a) and NOT taken (den-hoag-t5hli R8, owner: "have it document
+  # OPTION (c), documented beside (a) and NOT taken (owner: "have it document
   # option C alongside it"): read no XML, and treat every `functionArgs == { }` shape alike. It is
   # uniform and needs no dependency on the rendering, but it cannot tell `x:` and `{ ... }:` (which
   # accept any set) from `{ }:` (which accepts only the empty one). A consumer must then hand all

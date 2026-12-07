@@ -860,7 +860,7 @@ in
       };
       # `tryEval` observes CATCHABLE and nothing else — the message is simply absent from its
       # result — so these two do NOT assert that the refusal NAMES the function. That half is
-      # unassertable in-suite until den-hoag-9mo lands and rides as the SHELL arms in the trap
+      # unassertable in-suite until it rides as the SHELL arms in the trap
       # table (`gen-prelude.setAttrByPath:` / `gen-prelude.getAttrByPath:` in stderr), on the same
       # convention as `test-iterateBounded-*` above. Without them a build throwing `"bad path"`
       # greens both cells below.
@@ -1301,7 +1301,7 @@ in
         expected = lib.removePrefix "xy" "abcd";
       };
 
-      # The duals and parity primitives (den-hoag-pl8cq): each cell maps one primitive over its
+      # The duals and parity primitives: each cell maps one primitive over its
       # edge cases on both sides, so a case that disagrees reds the cell with the whole table.
       # A path first argument is refused by both (nixpkgs throws); `tryEval` reads that as `false`.
       test-hasSuffix =
