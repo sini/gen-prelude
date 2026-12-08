@@ -1,4 +1,4 @@
-# THE DOOR CONSTRUCTS — `checkOptions`, `checkRequired`, `resolve`.
+# THE DOOR CONSTRUCTS — `checkOptions`, `checkRequired`, `identifierOf`.
 #
 # `tests` pins what each construct ANSWERS and that every refusal is CATCHABLE (ADR-0025 item 1);
 # `testsError` pins which refusal fired and that it names the door first (R6). Each refusal cell
@@ -16,7 +16,7 @@ let
     checkOptions
     checkRequired
     refusals
-    resolve
+    identifierOf
     ;
   refused = v: !(builtins.tryEval (builtins.deepSeq v v)).success;
 
@@ -43,7 +43,7 @@ let
       c = entries.${k};
     in
     (v.id_hash or null) == c.id_hash && builtins.all (f: v ? ${f} && v.${f} == c.${f}) c._identityKeys;
-  hosts = resolve { } {
+  hosts = identifierOf { } {
     inherit entries;
     isCanonical = isCanonical entries;
   };
@@ -62,7 +62,7 @@ let
           _identityKeys = [ "addr" ];
         };
       };
-      rc = resolve { } {
+      rc = identifierOf { } {
         entries = es;
         isCanonical = isCanonical es;
       } "gen-probe.door";
@@ -87,7 +87,7 @@ let
     };
   };
   ambiguous =
-    resolve { }
+    identifierOf { }
       {
         entries = ambiguousEntries;
         isCanonical = isCanonical ambiguousEntries;
@@ -199,7 +199,19 @@ in
     };
   };
 
-  flake.tests.door-resolve = {
+  flake.tests.door-identifierOf = {
+    # The reference resolver is published as `identifierOf` alone: the old name `resolve` is gone,
+    # with no alias and no tombstone.
+    test-identifierOf-is-the-only-name = {
+      expr = {
+        identifierOf = genPrelude ? identifierOf;
+        resolve = genPrelude ? resolve;
+      };
+      expected = {
+        identifierOf = true;
+        resolve = false;
+      };
+    };
     test-identifier-resolves-to-itself = {
       expr = r "igloo";
       expected = "igloo";
@@ -260,7 +272,7 @@ in
     };
     # A custom locator field.
     test-hint-field-is-the-callers = {
-      expr = resolve { hint = "label"; } {
+      expr = identifierOf { hint = "label"; } {
         entries.a = {
           label = "a";
         };
@@ -274,11 +286,11 @@ in
       expr = refused ambiguous;
       expected = true;
     };
-    # C3: resolve's own registry record is a published door and is CLOSED (R5) — an unknown field
+    # C3: identifierOf's own registry record is a published door and is CLOSED (R5) — an unknown field
     # (the spec's own former field name, `hintOf`) is refused by name, not aborted uncatchably.
-    test-unknown-resolve-option-refused-catchably = {
+    test-unknown-identifierOf-option-refused-catchably = {
       expr = refused (
-        resolve { } {
+        identifierOf { } {
           inherit entries;
           isCanonical = isCanonical entries;
           hintOf = "x";
@@ -318,65 +330,65 @@ in
       };
       test-unknown-identifier-named = {
         expr = r "nope";
-        expectedError = pin "reference 'nope' names no entry of the registry [(]in prelude[.]resolve[)]";
+        expectedError = pin "reference 'nope' names no entry of the registry [(]in prelude[.]identifierOf[)]";
       };
       test-wrong-form-named = {
         expr = r 1;
-        expectedError = pin "expected an identifier [(]a string[)] or a declaration [(]an attrset[)], got a int [(]in prelude[.]resolve[)]";
+        expectedError = pin "expected an identifier [(]a string[)] or a declaration [(]an attrset[)], got a int [(]in prelude[.]identifierOf[)]";
       };
       test-hintless-declaration-named = {
         expr = r { addr = "10.0.0.1"; };
-        expectedError = pin "a declaration must carry a string 'name' to locate it [(]expected an attrset[)] [(]in prelude[.]resolve[)]";
+        expectedError = pin "a declaration must carry a string 'name' to locate it [(]expected an attrset[)] [(]in prelude[.]identifierOf[)]";
       };
       test-non-member-named = {
         expr = r (entries.igloo // { addr = "evil"; });
-        expectedError = pin "declaration 'igloo' is not a member of the registry [(]available: 'igloo', 'yurt'[)] [(]in prelude[.]resolve[)]";
+        expectedError = pin "declaration 'igloo' is not a member of the registry [(]available: 'igloo', 'yurt'[)] [(]in prelude[.]identifierOf[)]";
       };
       test-renamed-non-member-named = {
         expr = r (entries.yurt // { addr = "evil"; });
-        expectedError = pin "declaration 'renamed' is not a member of the registry [(]available: 'igloo', 'yurt'[)] [(]in prelude[.]resolve[)]";
+        expectedError = pin "declaration 'renamed' is not a member of the registry [(]available: 'igloo', 'yurt'[)] [(]in prelude[.]identifierOf[)]";
       };
       # C2: named and catchable, listing every candidate it passed as (not the first, silently).
       test-ambiguous-declaration-named = {
         expr = ambiguous;
-        expectedError = pin "declaration 'twin' is ambiguous: it matches more than one entry of the registry [(]candidates: 'twinA', 'twinB'[)] [(]in prelude[.]resolve[)]";
+        expectedError = pin "declaration 'twin' is ambiguous: it matches more than one entry of the registry [(]candidates: 'twinA', 'twinB'[)] [(]in prelude[.]identifierOf[)]";
       };
-      # C3: this refusal fires before any door is known (it is resolve's OWN registry record, bound
+      # C3: this refusal fires before any door is known (it is identifierOf's OWN registry record, bound
       # first per R6's stated order), so it names the construct itself rather than the caller's door
-      # — the one place `prelude.resolve` cannot yet name the published door the caller invoked.
-      test-unknown-resolve-option-named = {
-        expr = resolve { } {
+      # — the one place `prelude.identifierOf` cannot yet name the published door the caller invoked.
+      test-unknown-identifierOf-option-named = {
+        expr = identifierOf { } {
           inherit entries;
           isCanonical = isCanonical entries;
           hintOf = "x";
         } "gen-probe.door" "igloo";
         expectedError = {
           type = "ThrownError";
-          msg = "^gen-prelude[.]resolve: 'hintOf' is not an option of this door; the options are closed [(]accepted: 'entries', 'isCanonical'[)] [(]in prelude[.]checkOptions[)]$";
+          msg = "^gen-prelude[.]identifierOf: 'hintOf' is not an option of this door; the options are closed [(]accepted: 'entries', 'isCanonical'[)] [(]in prelude[.]checkOptions[)]$";
         };
       };
       # P2 (R7): the options step comes first, so the pre-P2 call shape — the registry where the
       # options go — is refused by name at the options door, never silently read as options.
       test-pre-p2-call-shape-named = {
-        expr = resolve {
+        expr = identifierOf {
           inherit entries;
           isCanonical = isCanonical entries;
         } "gen-probe.door" "igloo";
         expectedError = {
           type = "ThrownError";
-          msg = "^gen-prelude[.]resolve: 'entries' is not an option of this door; the options are closed [(]accepted: 'hint', 'form'[)] [(]in prelude[.]checkOptions[)]$";
+          msg = "^gen-prelude[.]identifierOf: 'entries' is not an option of this door; the options are closed [(]accepted: 'hint', 'form'[)] [(]in prelude[.]checkOptions[)]$";
         };
       };
       # The hint and form moved to the options step: in the registry they are unknown fields.
       test-hint-in-the-registry-named = {
-        expr = resolve { } {
+        expr = identifierOf { } {
           inherit entries;
           isCanonical = isCanonical entries;
           hint = "name";
         } "gen-probe.door" "igloo";
         expectedError = {
           type = "ThrownError";
-          msg = "^gen-prelude[.]resolve: 'hint' is not an option of this door; the options are closed [(]accepted: 'entries', 'isCanonical'[)] [(]in prelude[.]checkOptions[)]$";
+          msg = "^gen-prelude[.]identifierOf: 'hint' is not an option of this door; the options are closed [(]accepted: 'entries', 'isCanonical'[)] [(]in prelude[.]checkOptions[)]$";
         };
       };
     };

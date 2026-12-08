@@ -248,9 +248,9 @@ in
       expected = false;
     };
 
-    # The in-library consumer: `resolve`'s registry step is published, and the nest is the step.
-    test-N5-resolve-publishes-its-registry-step = {
-      expr = genPrelude.resolve.__contract.next.required;
+    # The in-library consumer: `identifierOf`'s registry step is published, and the nest is the step.
+    test-N5-identifierOf-publishes-its-registry-step = {
+      expr = genPrelude.identifierOf.__contract.next.required;
       expected = [
         "entries"
         "isCanonical"
@@ -258,8 +258,8 @@ in
     };
     # PARITY (gate C1, gating): the published nest, read without application, equals the contract
     # the applied step answers with.
-    test-parity-resolve = {
-      expr = genPrelude.resolve.__contract.next or null == (genPrelude.resolve { }).__contract;
+    test-parity-identifierOf = {
+      expr = genPrelude.identifierOf.__contract.next or null == (genPrelude.identifierOf { }).__contract;
       expected = true;
     };
     test-parity-N1-nested = {

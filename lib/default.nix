@@ -334,19 +334,19 @@ let
         door: guardName: field:
         "${door}: '${field}' is an option of ${guardName}, not a field of this record (in prelude.checkGuarded)";
       unknownReference =
-        door: id: "${door}: reference '${id}' names no entry of the registry (in prelude.resolve)";
+        door: id: "${door}: reference '${id}' names no entry of the registry (in prelude.identifierOf)";
       ambiguousDeclaration =
         door: name: candidates:
-        "${door}: declaration '${name}' is ambiguous: it matches more than one entry of the registry (candidates: ${quoteNames candidates}) (in prelude.resolve)";
+        "${door}: declaration '${name}' is ambiguous: it matches more than one entry of the registry (candidates: ${quoteNames candidates}) (in prelude.identifierOf)";
       unregisteredDeclaration =
         door: name: available:
-        "${door}: declaration '${name}' is not a member of the registry (available: ${quoteNames available}) (in prelude.resolve)";
+        "${door}: declaration '${name}' is not a member of the registry (available: ${quoteNames available}) (in prelude.identifierOf)";
       unlocatedDeclaration =
         door: hint: form:
-        "${door}: a declaration must carry a string '${hint}' to locate it (expected ${form}) (in prelude.resolve)";
+        "${door}: a declaration must carry a string '${hint}' to locate it (expected ${form}) (in prelude.identifierOf)";
       notAReference =
         door: form: v:
-        "${door}: expected an identifier (a string) or a declaration (${form}), got a ${builtins.typeOf v} (in prelude.resolve)";
+        "${door}: expected an identifier (a string) or a declaration (${form}), got a ${builtins.typeOf v} (in prelude.identifierOf)";
     };
 
   # `checkOptions door accepted opts` — an options set is CLOSED: every field is optional, and one
@@ -479,7 +479,7 @@ let
   #
   # ★ THE CHECK IS FORCED AT THE DOOR'S APPLICATION: `let a = check args; in seq a (body a)`, never
   # `body (check args)` — that form is lazy whenever `body`'s WHNF does not read its argument, and it
-  # admits both an unknown and a missing field (trap 23e19dc0; the `seq checked` idiom of `resolve`).
+  # admits both an unknown and a missing field (trap 23e19dc0; the `seq checked` idiom of `identifierOf`).
   # A pure options door (closed, no required field) answers `{ }` without the check, since
   # `checkOptions _ _ { } ≡ { }`; the choice is made once per door.
   #
@@ -665,7 +665,7 @@ let
   # step's contract as its next record step, exactly. An undeclared chain and a same-name drift
   # (a `next` that names the family but not the step) are both refused here, once per `door spec`
   # and never per application. It cannot see a chain whose record step names no `optionsStep`
-  # (`resolve`'s closed registry), which declares `next` by hand.
+  # (`identifierOf`'s closed registry), which declares `next` by hand.
   door =
     mkDoor
       {
@@ -707,7 +707,7 @@ let
             mkDoor s
       );
 
-  # `resolve { hint ? "name"; form ? "an attrset"; } { entries; isCanonical; } door ref` — a reference,
+  # `identifierOf { hint ? "name"; form ? "an attrset"; } { entries; isCanonical; } door ref` — a reference,
   # written as an identifier or as a declaration value, to its IDENTIFIER (R1).
   #
   # - An identifier is a STRING and must name an entry.
@@ -734,25 +734,25 @@ let
   # Two record steps, both doors (P2, R7): the OPTIONS first (`hint`, `form`; closed), then the
   # REGISTRY (`entries`, `isCanonical`; required, closed — an unknown field is a mistake, not
   # extension data). Each is checked at its own application, catchably and by name, so a bad
-  # registry is refused when `resolve opts registry` is formed, whether or not the returned door is
+  # registry is refused when `identifierOf opts registry` is formed, whether or not the returned door is
   # ever called (gen-memo eed0685's defect class). Both specs are bound once, outside any call.
-  resolveRegistrySpec = {
-    name = "gen-prelude.resolve";
+  identifierOfRegistrySpec = {
+    name = "gen-prelude.identifierOf";
     required = [
       "entries"
       "isCanonical"
     ];
   };
-  resolveOptions = mkDoor {
-    name = "gen-prelude.resolve";
+  identifierOfOptions = mkDoor {
+    name = "gen-prelude.identifierOf";
     optional = [
       "hint"
       "form"
     ];
-    next = resolveRegistrySpec;
+    next = identifierOfRegistrySpec;
   };
-  resolveRegistry = mkDoor resolveRegistrySpec;
-  resolve = resolveOptions (
+  identifierOfRegistry = mkDoor identifierOfRegistrySpec;
+  identifierOf = identifierOfOptions (
     o:
     let
       hint = o.hint or "name";
@@ -764,7 +764,7 @@ let
         in
         if isString h then unsafeDiscardStringContext h else null;
     in
-    resolveRegistry (
+    identifierOfRegistry (
       r:
       let
         inherit (r) entries isCanonical;
@@ -1131,7 +1131,7 @@ in
     checkOptions
     checkRequired
     door
-    resolve
+    identifierOf
     ;
   # The functor-aware readers (nixpkgs `lib.isFunction` / `lib.functionArgs`), defined above,
   # `patternOf` (`lib/pattern-shape.nix`), and the applicability walk (`lib/applicable.nix`).
