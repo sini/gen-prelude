@@ -317,7 +317,7 @@ in
       ];
     };
 
-    # The constructor is itself a door over its own spec record, and `resolve` is built from it.
+    # The constructor is itself a door over its own spec record, and `identifierOf` is built from it.
     # `optionsStep` joined the spec's own optional field set.
     test-door-publishes-its-own-contract = {
       expr = functionArgs door;
@@ -357,10 +357,10 @@ in
       });
       expected = true;
     };
-    test-resolve-publishes-both-record-steps = {
+    test-identifierOf-publishes-both-record-steps = {
       expr = [
-        (functionArgs genPrelude.resolve)
-        (functionArgs (genPrelude.resolve { }))
+        (functionArgs genPrelude.identifierOf)
+        (functionArgs (genPrelude.identifierOf { }))
       ];
       expected = [
         {

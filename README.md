@@ -279,7 +279,7 @@ refuses, catchably, as `<door>: … (in prelude.<construct>)`:
   - A record step naming its `optionsStep` is refused at `door spec` unless that door's `next`
     reaches exactly this step's contract: an undeclared chain and a same-name drift both refuse once
     per spec, never per application.
-- `resolve { hint ? "name"; form ? "an attrset"; } { entries; isCanonical; } door ref` — a
+- `identifierOf { hint ? "name"; form ? "an attrset"; } { entries; isCanonical; } door ref` — a
   reference written as an identifier (a string) or a declaration value, to its identifier. Options
   first, then the registry; both steps are doors. The `hint` field only locates candidates; the
   member's `isCanonical v k` decides, and nothing is minted.
