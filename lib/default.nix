@@ -736,23 +736,23 @@ let
   # extension data). Each is checked at its own application, catchably and by name, so a bad
   # registry is refused when `identifierOf opts registry` is formed, whether or not the returned door is
   # ever called (gen-memo eed0685's defect class). Both specs are bound once, outside any call.
-  identifierOfRegistrySpec = {
+  spec = {
     name = "gen-prelude.identifierOf";
     required = [
       "entries"
       "isCanonical"
     ];
   };
-  identifierOfOptions = mkDoor {
+  opts = mkDoor {
     name = "gen-prelude.identifierOf";
     optional = [
       "hint"
       "form"
     ];
-    next = identifierOfRegistrySpec;
+    next = spec;
   };
-  identifierOfRegistry = mkDoor identifierOfRegistrySpec;
-  identifierOf = identifierOfOptions (
+  index = mkDoor spec;
+  identifierOf = opts (
     o:
     let
       hint = o.hint or "name";
@@ -764,7 +764,7 @@ let
         in
         if isString h then unsafeDiscardStringContext h else null;
     in
-    identifierOfRegistry (
+    index (
       r:
       let
         inherit (r) entries isCanonical;
