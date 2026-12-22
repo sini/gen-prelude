@@ -1000,7 +1000,8 @@ in
   # `toJSON` (`1.5`, `0.30000000000000004`, `1e-10`); a non-finite one by `toString` (`inf`,
   # `-inf`, `-nan`), because `toJSON` renders all three as `null`, and `toString` of a finite float
   # rounds to six places. A path renders by `toString`, because `toJSON` of a path copies it to the
-  # store.
+  # store. A string, alone or in a name list, renders by `toJSON`'s quoting applied to its bytes,
+  # so one that is not valid UTF-8 renders with its bytes kept, where `toJSON` aborts.
   #
   # CONTRACT. It forces the value to WHNF and, for a list, each element to WHNF under `tryEval`, and
   # never deeper — so a cyclic value, a set with a throwing field and a set holding functions all
@@ -1017,14 +1018,48 @@ in
   # gen-prelude-original (no nixpkgs equivalent) → literal-expectation tested, not fidelity.
   renderValue =
     v:
-    if builtins.isString v || builtins.isInt v || builtins.isBool v || v == null then
+    let
+      # `toJSON`'s quoting of a string, by bytes: `toJSON` aborts uncatchably on a string that is not
+      # valid UTF-8 (a Latin-1 `readFile`), and `renderValue` must stay total. Byte-identical to
+      # `toJSON` on valid UTF-8: `"` and `\` escaped, \b \t \n \f \r by name, the other C0
+      # controls as \u00xx, everything else (DEL and non-ASCII included) verbatim.
+      jsonString =
+        let
+          hex = "0123456789abcdef";
+          named = {
+            "8" = "\\b";
+            "9" = "\\t";
+            "10" = "\\n";
+            "12" = "\\f";
+            "13" = "\\r";
+          };
+          codes = genList (i: i + 1) 31;
+          u = i: "\\u00${builtins.substring (i / 16) 1 hex}${builtins.substring (i - i / 16 * 16) 1 hex}";
+          ctl = map (i: builtins.fromJSON "\"${u i}\"") codes;
+          ctlEsc = map (i: named.${toString i} or (u i)) codes;
+          from = [
+            "\\"
+            "\""
+          ]
+          ++ ctl;
+          to = [
+            "\\\\"
+            "\\\""
+          ]
+          ++ ctlEsc;
+        in
+        s: "\"" + replaceStrings from to s + "\"";
+    in
+    if builtins.isString v then
+      jsonString v
+    else if builtins.isInt v || builtins.isBool v || v == null then
       builtins.toJSON v
     else if builtins.isFloat v then
       (if v - v == 0.0 then builtins.toJSON v else toString v)
     else if builtins.isPath v then
       toString v
     else if builtins.isList v && (builtins.tryEval (builtins.all builtins.isString v)).value then
-      builtins.toJSON v
+      "[" + concatStringsSep "," (map jsonString v) + "]"
     else
       "<a ${builtins.typeOf v}>";
 
