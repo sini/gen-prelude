@@ -778,7 +778,8 @@ in
         ];
       };
       test-renderValue-not-utf-8-is-catchable = {
-        expr = (builtins.tryEval (builtins.deepSeq (p.renderValue (builtins.substring 0 1 "é")) true)).success;
+        expr =
+          (builtins.tryEval (builtins.deepSeq (p.renderValue (builtins.substring 0 1 "é")) true)).success;
         expected = true;
       };
       # On valid UTF-8 the bytes are `toJSON`'s: every ASCII code point 1..127 (NUL cannot live in a
@@ -787,13 +788,11 @@ in
         let
           hex = "0123456789abcdef";
           h2 = i: "${builtins.substring (i / 16) 1 hex}${builtins.substring (i - i / 16 * 16) 1 hex}";
-          ss =
-            builtins.genList (i: builtins.fromJSON "\"\\u00${h2 (i + 1)}\"") 127
-            ++ [
-              ""
-              "café 日本語 😀"
-              "a\"b\\c\n\r\t\${d}"
-            ];
+          ss = builtins.genList (i: builtins.fromJSON "\"\\u00${h2 (i + 1)}\"") 127 ++ [
+            ""
+            "café 日本語 😀"
+            "a\"b\\c\n\r\t\${d}"
+          ];
         in
         {
           expr = map p.renderValue ss ++ [ (p.renderValue ss) ];
