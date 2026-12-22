@@ -1022,36 +1022,50 @@ in
       # `toJSON`'s quoting of a string, by bytes: `toJSON` aborts uncatchably on a string that is not
       # valid UTF-8 (a Latin-1 `readFile`), and `renderValue` must stay total. Byte-identical to
       # `toJSON` on valid UTF-8: `"` and `\` escaped, \b \t \n \f \r by name, the other C0
-      # controls as \u00xx, everything else (DEL and non-ASCII included) verbatim.
-      jsonString =
+      # controls (`list`, 0x01 to 0x1f) as \u00xx (`f`), everything else (DEL and non-ASCII
+      # included) verbatim. Its bindings reuse identifiers the file already interns, so it adds no
+      # symbol per load.
+      str =
         let
-          hex = "0123456789abcdef";
-          named = {
-            "8" = "\\b";
-            "9" = "\\t";
-            "10" = "\\n";
-            "12" = "\\f";
-            "13" = "\\r";
-          };
-          codes = genList (i: i + 1) 31;
-          u = i: "\\u00${builtins.substring (i / 16) 1 hex}${builtins.substring (i - i / 16 * 16) 1 hex}";
-          ctl = map (i: builtins.fromJSON "\"${u i}\"") codes;
-          ctlEsc = map (i: named.${toString i} or (u i)) codes;
-          from = [
-            "\\"
-            "\""
-          ]
-          ++ ctl;
-          to = [
-            "\\\\"
-            "\\\""
-          ]
-          ++ ctlEsc;
+          f =
+            i:
+            "\\u00${builtins.substring (i / 16) 1 "0123456789abcdef"}${
+              builtins.substring (i - i / 16 * 16) 1 "0123456789abcdef"
+            }";
+          list = genList (i: i + 1) 31;
         in
-        s: "\"" + replaceStrings from to s + "\"";
+        replaceStrings
+          (
+            [
+              "\\"
+              "\""
+            ]
+            ++ map (i: builtins.fromJSON "\"${f i}\"") list
+          )
+          (
+            [
+              "\\\\"
+              "\\\""
+            ]
+            ++ map (
+              i:
+              if i == 8 then
+                "\\b"
+              else if i == 9 then
+                "\\t"
+              else if i == 10 then
+                "\\n"
+              else if i == 12 then
+                "\\f"
+              else if i == 13 then
+                "\\r"
+              else
+                f i
+            ) list
+          );
     in
     if builtins.isString v then
-      jsonString v
+      "\"" + str v + "\""
     else if builtins.isInt v || builtins.isBool v || v == null then
       builtins.toJSON v
     else if builtins.isFloat v then
@@ -1059,7 +1073,7 @@ in
     else if builtins.isPath v then
       toString v
     else if builtins.isList v && (builtins.tryEval (builtins.all builtins.isString v)).value then
-      "[" + concatStringsSep "," (map jsonString v) + "]"
+      "[" + concatStringsSep "," (map (s: "\"" + str s + "\"") v) + "]"
     else
       "<a ${builtins.typeOf v}>";
 
