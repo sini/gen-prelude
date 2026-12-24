@@ -359,13 +359,14 @@ cell is silently absent and the run stays green.
 
 The `ci/` directory is a separate flake (it pulls nixpkgs only to supply the `lib`
 oracle the fidelity suite compares against — the lib itself pulls nothing). It runs
-**138 tests across 4 suites** (`nix-unit --flake ./ci#tests` ⇒ `138/138 successful`, `60dc6bf`):
+**310 tests across 17 suites** (`nix-unit --flake ./ci#tests` ⇒ `310/310 successful`). The four
+core suites:
 
 - **`entry`** (1) — the standalone-leaf check: the root `default.nix` is a nullary function
   whose `{ }` call forwards the flake's published surface, the uniform entry call across the
   roster regardless of whether a given library takes a dependency.
 
-- **`prelude`** (56) — readable literal-expectation sanity checks (`genAttrs`, `unique`,
+- **`prelude`** (66) — readable literal-expectation sanity checks (`genAttrs`, `unique`,
   `filterAttrs`, `fix`, the `toposort` absence + its `sort` control, empty-list throw, `groupBy` basic +
   empty + collision-order stability, plus the gen-prelude-originals `dedupByKey`
   first-occurrence + null-keep + empty, `indexOf` present/absent/first, `findFirst`
@@ -389,7 +390,7 @@ oracle the fidelity suite compares against — the lib itself pulls nothing). It
   null-keep at EQUAL content, order across a mixed keyed/unkeyed input, and stack safety
   at 50,000 elements.
 
-- **`prelude-fidelity`** (72) — the load-bearing guard: for every nixpkgs-vendored
+- **`prelude-fidelity`** (87) — the load-bearing guard: for every nixpkgs-vendored
   utility, `prelude.X input == lib.X input` over normal and boundary inputs (empty lists,
   absent prefixes, reversed ranges, cycles). This is what keeps the vendored copies
   byte-behavior-identical to nixpkgs `lib`. (`indexOf` is additionally cross-checked
@@ -407,7 +408,7 @@ oracle the fidelity suite compares against — the lib itself pulls nothing). It
   `]` to being a NON-member from both sides — escaping it emits `\]`, which the regex engine
   rejects, so the needle aborts where nixpkgs answers, and `tryEval` does not catch it.
 
-- **`purity`** (9) — purity as a CHECKED property rather than a structural argument. This
+- **`purity`** (11) — purity as a CHECKED property rather than a structural argument. This
   suite used to be absent, and the reason given was that the lib flake declares no inputs,
   so there is no `nixpkgs.lib` in scope to accidentally depend on. That argument is sound
   and it rests on a premise nothing asserted: an `inputs` attribute added to the root
