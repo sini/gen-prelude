@@ -35,33 +35,47 @@ let
     {
       kind = "named";
       ellipsis = false;
+      wholeArgumentBound = true;
     }
     {
       kind = "set";
       ellipsis = false;
+      wholeArgumentBound = true;
     }
     {
       kind = "set";
       ellipsis = false;
+      wholeArgumentBound = true;
     }
     {
       kind = "set";
       ellipsis = true;
+      wholeArgumentBound = true;
     }
     {
       kind = "set";
       ellipsis = true;
+      wholeArgumentBound = true;
     }
     {
       kind = "set";
       ellipsis = false;
+      wholeArgumentBound = false;
     }
     {
       kind = "set";
       ellipsis = true;
+      wholeArgumentBound = false;
     }
   ];
-  shapeOf = p: { inherit (p) kind ellipsis; };
+  shapeOf = p: { inherit (p) kind ellipsis wholeArgumentBound; };
+  # `boundIn` reads the one field, for the tables of which pattern binds the whole argument.
+  boundIn = map (f: (patternOf f).wholeArgumentBound);
+  # nixpkgs `lib.setFunctionArgs`, written out (gen-prelude has no nixpkgs).
+  setFunctionArgs = f: args: {
+    __functor = _: f;
+    __functionArgs = args;
+  };
   malformed = {
     __functor = self: x: x;
     __functionArgs = {
@@ -170,6 +184,7 @@ in
         kind = "named";
         formals = { };
         ellipsis = false;
+        wholeArgumentBound = true;
       };
     };
     test-named = {
@@ -177,6 +192,7 @@ in
       expected = {
         kind = "named";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = { };
       };
     };
@@ -185,6 +201,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = false;
         formals = { };
       };
     };
@@ -193,6 +210,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = false;
         formals = {
           a = false;
         };
@@ -203,6 +221,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
         formals = {
           a = false;
         };
@@ -219,6 +238,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
         formals = {
           a = true;
         };
@@ -229,6 +249,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
         formals = { };
       };
     };
@@ -237,6 +258,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = true;
         formals = {
           a = false;
         };
@@ -247,6 +269,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = { };
       };
     };
@@ -262,6 +285,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = false;
         formals = {
           a = true;
         };
@@ -273,6 +297,7 @@ in
       expected = {
         kind = "named";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = { };
       };
     };
@@ -281,6 +306,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
         formals = {
           a = false;
         };
@@ -297,6 +323,7 @@ in
       expected = {
         kind = "named";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = {
           a = false;
         };
@@ -313,6 +340,7 @@ in
       expected = {
         kind = "named";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = {
           a = false;
         };
@@ -327,11 +355,13 @@ in
         {
           kind = "primop";
           ellipsis = false;
+          wholeArgumentBound = false;
           formals = { };
         }
         {
           kind = "primop";
           ellipsis = false;
+          wholeArgumentBound = false;
           formals = { };
         }
       ];
@@ -344,12 +374,13 @@ in
           p = patternOf (manyFormals 5000);
         in
         {
-          inherit (p) kind ellipsis;
+          inherit (p) kind ellipsis wholeArgumentBound;
           formals = builtins.length (builtins.attrNames p.formals);
         };
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
         formals = 5000;
       };
     };
@@ -362,12 +393,13 @@ in
           p = patternOf (src "${name 2000}@{ ${formalsList 20000}, ... }: 1");
         in
         {
-          inherit (p) kind ellipsis;
+          inherit (p) kind ellipsis wholeArgumentBound;
           formals = builtins.length (builtins.attrNames p.formals);
         };
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = true;
         formals = 20000;
       };
     };
@@ -388,6 +420,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = {
           a = false;
         };
@@ -400,6 +433,7 @@ in
       expected = {
         kind = "set";
         ellipsis = false;
+        wholeArgumentBound = true;
         formals = {
           a = false;
         };
@@ -421,12 +455,128 @@ in
           "ellipsis"
           "formals"
           "kind"
+          "wholeArgumentBound"
         ];
         shape = {
           kind = "named";
           ellipsis = false;
+          wholeArgumentBound = true;
         };
       };
+    };
+
+    # `wholeArgumentBound`: every way a pattern binds the whole argument, open or closed, with the
+    # name before or after, written here or imported from a file.
+    test-whole-argument-bound = {
+      expr = boundIn [
+        (x: x)
+        (args: args)
+        (_: 1)
+        (args@{ a, ... }: args)
+        ({ a, ... }@args: args)
+        (args@{ a }: args)
+        ({ a }@args: args)
+        (args@{ ... }: args)
+        (_@{ ... }: 1)
+        (args@{ }: args)
+        (src "a'-b_'@{ ... }: 1")
+        (src "x'-y: 1")
+        (src "ellipsis@{ name, ... }: 1")
+        (src "name@{ ellipsis }: 1")
+        (import (builtins.toFile "imported.nix" "args@{ a, ... }: args"))
+      ];
+      expected = builtins.genList (_: true) 15;
+    };
+    test-whole-argument-unbound = {
+      expr = boundIn [
+        ({ }: 1)
+        ({ ... }: 1)
+        ({ a }: a)
+        ({ a, ... }: a)
+        ({ name, ellipsis }: 1)
+        (
+          {
+            a ? "<attrspat name=\"z\">",
+          }:
+          a
+        )
+        (src "{ a'-b, ... }: 1")
+        builtins.map
+        (builtins.map (x: x))
+      ];
+      expected = builtins.genList (_: false) 9;
+    };
+    # A functor is read at the lambda its call applies, whatever it publishes: the published
+    # `__functionArgs` moves `formals` and not this field.
+    test-whole-argument-of-a-functor = {
+      expr = boundIn [
+        { __functor = self: args: args; }
+        { __functor = self: { a, ... }: a; }
+        {
+          __functor = self: {
+            __functor = self: args@{ ... }: args;
+          };
+        }
+        {
+          __functor = self: args: args;
+          __functionArgs = {
+            a = false;
+          };
+        }
+        {
+          __functor = self: { a, ... }: a;
+          __functionArgs = {
+            a = false;
+          };
+        }
+        (setFunctionArgs (args@{ a, ... }: args) { a = false; })
+        (setFunctionArgs ({ a, ... }: a) { a = false; })
+        # a partial application of a lambda is the lambda it returns
+        ((x: args@{ ... }: args) 1)
+      ];
+      expected = [
+        true
+        false
+        true
+        true
+        false
+        true
+        false
+        true
+      ];
+    };
+    # The name's spelling is never told: patterns that differ only in it read as one record.
+    test-the-spelling-of-a-binder-does-not-show = {
+      expr = [
+        (map patternOf [
+          (_: 1)
+          (x: x)
+          (args: args)
+        ])
+        (map patternOf [
+          (_@{ ... }: 1)
+          (args@{ ... }: args)
+        ])
+      ];
+      expected = [
+        (builtins.genList (_: {
+          kind = "named";
+          ellipsis = false;
+          wholeArgumentBound = true;
+          formals = { };
+        }) 3)
+        (builtins.genList (_: {
+          kind = "set";
+          ellipsis = true;
+          wholeArgumentBound = true;
+          formals = { };
+        }) 2)
+      ];
+    };
+    # Reading the field never reads `formals`: a malformed claim does not refuse it.
+    test-whole-argument-leaves-formals-unread = {
+      expr = (patternOf malformed).wholeArgumentBound;
+      expected = true;
     };
 
     # THE RENDERING `parse` RELIES ON, pinned literally. An evaluator that changes it reds this cell
@@ -453,6 +603,7 @@ in
       expected = {
         kind = "set";
         ellipsis = true;
+        wholeArgumentBound = false;
       };
     };
   };
@@ -468,6 +619,17 @@ in
       test-refuses-a-functor-yielding-a-non-function = {
         expr = patternOf { __functor = self: 1; };
         expectedError = refusal "the argument is not a function by prelude[.]isFunction [(]its type is set[)]";
+      };
+      test-whole-argument-refuses-a-non-function = {
+        expr = (patternOf 1).wholeArgumentBound;
+        expectedError = refusal "the argument is not a function by prelude[.]isFunction [(]its type is int[)]";
+      };
+      test-whole-argument-refuses-a-reordered-rendering = {
+        expr =
+          (parse (
+            perturbIn atXml "<attrspat ellipsis=\"1\" name=\"args\">" "<attrspat name=\"args\" ellipsis=\"1\">"
+          )).wholeArgumentBound;
+        expectedError = notParsed;
       };
       test-formals-refuses-a-malformed-functionArgs = {
         expr = (patternOf malformed).formals;

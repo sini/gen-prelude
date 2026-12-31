@@ -240,7 +240,12 @@ in
       expr =
         map
           (v: {
-            inherit (applicablePatternOf v) kind formals ellipsis;
+            inherit (applicablePatternOf v)
+              kind
+              formals
+              ellipsis
+              wholeArgumentBound
+              ;
           })
           [
             values.lambda
@@ -258,11 +263,13 @@ in
           kind = "named";
           formals = { };
           ellipsis = false;
+          wholeArgumentBound = true;
         }
         {
           kind = "named";
           formals = { };
           ellipsis = false;
+          wholeArgumentBound = true;
         }
         {
           kind = "set";
@@ -270,6 +277,7 @@ in
             x = false;
           };
           ellipsis = false;
+          wholeArgumentBound = false;
         }
         {
           kind = "named";
@@ -277,6 +285,7 @@ in
             a = true;
           };
           ellipsis = false;
+          wholeArgumentBound = true;
         }
       ];
     };
@@ -360,11 +369,13 @@ in
           kind = "named";
           formals = { };
           ellipsis = false;
+          wholeArgumentBound = true;
         }
         {
           kind = "named";
           formals = { };
           ellipsis = false;
+          wholeArgumentBound = true;
         }
       ];
     };

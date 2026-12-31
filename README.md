@@ -132,24 +132,44 @@ Semantics are exactly those of the corresponding `builtins.*`.
   (`` "gen-prelude.isFunction: a functor that reaches no function within 32 `__functor` steps" ``).
   `isFunction` is `applicability`'s verdict; `functionArgs` is nixpkgs' recursion on the same fuel.
 
-- `patternOf f` — the shape of a function's pattern, `{ kind; formals; ellipsis; }`, every field
-  always present. `kind` is `"named"` for `x:`, `"set"` for `{ … }:` (with or without `@`), and
+- `patternOf f` — the shape of a function's pattern, `{ kind; formals; ellipsis; wholeArgumentBound; }`,
+  every field always present. `kind` is `"named"` for `x:`, `"set"` for `{ … }:` (with or without `@`), and
   `"primop"` for a builtin or a primop application. `formals` is `functionArgs f`, and `ellipsis` is
   true exactly when a set pattern carries `...`. It answers what `functionArgs` cannot: that is
-  `{ }` for `x:`, `{ }:` and `{ ... }:` alike. Functor-aware by the same rule: `kind` and
-  `ellipsis` describe the lambda the call applies, the head `applicability` reaches, while for a functor publishing
+  `{ }` for `x:`, `{ }:` and `{ ... }:` alike. Functor-aware by the same rule: `kind`,
+  `ellipsis` and `wholeArgumentBound` describe the lambda the call applies, the head `applicability` reaches, while for a functor publishing
   `__functionArgs`, `formals` is that published claim, so the two may describe different things
   (a `door` reads `"named"` with its derived formals). Its domain is `isFunction` values: a
   non-function is refused at the record itself. The two sources are independent, so every other
-  refusal fires only where its field is read: `kind` and `ellipsis` refuse a rendering the parse
+  refusal fires only where its field is read: `kind`, `ellipsis` and `wholeArgumentBound` refuse a rendering the parse
   does not read, and `formals` refuses a functor whose `__functionArgs` is not an attrset of
   booleans. A reader of `kind` is never refused on `formals`, nor a reader of `formals` on the
   rendering. Each refusal is a catchable `throw "gen-prelude.patternOf: …"`. **Cost**, per
-  application over `functionArgs`, derived from 100000-application totals on upstream Nix and
-  Determinate, which count the same thunks: reading `kind` costs +12.0 thunks and about 6 µs,
-  reading `formals` alone +6.5 thunks and about 1 µs, since it never renders the lambda, and the
-  whole record +13.3 thunks; a `door` call costs +3 thunks and +4.5 µs. A consumer pays it where it
+  application over applying nothing, the same on upstream Nix, Determinate and Lix: reading `kind`
+  or `wholeArgumentBound` costs 13 thunks (15 on a set pattern), `formals` alone 8, since it never
+  renders the lambda, and the whole record 14 (16). Reading `wholeArgumentBound` renders the pattern,
+  as `kind` does, so its allocation grows with the length of the pattern; unread, the field costs at
+  most 2 thunks and no call. A `door` call costs +3 thunks and +4.5 µs. A consumer pays it where it
   reads a pattern.
+
+  `wholeArgumentBound` says whether the pattern gives the whole argument a name. It is `true` for
+  `x:` and for a set pattern with `@`, on either side, with or without `...`; it is `false` for a set
+  pattern without `@` and for a primop. A caller asks because `formals` does not say what a function
+  can see:
+
+  ```nix
+  a = { host, ... }: host;
+  b = args@{ host, ... }: args ? user;
+
+  (patternOf a).formals == (patternOf b).formals                 # true: both ask for `host`
+  (patternOf a).wholeArgumentBound                               # false
+  (patternOf b).wholeArgumentBound                               # true: `b` holds the whole set
+  ```
+
+  A caller that hands `b` only `{ host = …; }` gets `args ? user == false` and no error. It does not
+  say which name was chosen (`_:`, `x:` and `args:` read the same), nor whether the body reads it. A
+  closed pattern such as `args@{ host }:` reads `true` too, and Nix still refuses it any attribute but
+  `host`, so read `ellipsis` before passing more than the formals.
 
   **It depends on `builtins.toXML`**, the one call in the library (`lib/pattern-shape.nix`):
   no builtin exposes a function's `...`, so the pattern is read from the
@@ -159,8 +179,8 @@ Semantics are exactly those of the corresponding `builtins.*`.
   runs over a long name: it reads the rendering's first 1024 characters, and where a long name
   pushes the head's close past them, the rendering's token skeleton (split on `"`, which the
   evaluator escapes inside every attribute value, with long values elided). No length of name is
-  refused. **Failure mode:** if an evaluator changes the rendering, every read of `kind` or
-  `ellipsis` refuses by name and never misreads (`formals` still serves), and the `pattern-shape`
+  refused. **Failure mode:** if an evaluator changes the rendering, every read of `kind`,
+  `ellipsis` or `wholeArgumentBound` refuses by name and never misreads (`formals` still serves), and the `pattern-shape`
   rendering-pin cell reds in CI first.
   **Option (c), not taken:** read no XML and treat every `functionArgs == { }`
   shape alike. It needs no rendering, but it cannot tell `x:` and `{ ... }:` (which accept any set)

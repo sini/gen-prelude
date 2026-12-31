@@ -1,21 +1,26 @@
 # `patternOf f` — the shape of a function's pattern, the third functor-aware reader beside
 # `isFunction` / `functionArgs`.
 #
-#   patternOf : function -> { kind; formals; ellipsis; }
+#   patternOf : function -> { kind; formals; ellipsis; wholeArgumentBound; }
 #
 #   `kind`      "named" for `x:`; "set" for `{ … }:`, with or without `@`; "primop" for a builtin or
 #               a primop application, which has neither pattern form;
 #   `formals`   `functionArgs f`, unchanged: a functor's published `__functionArgs` wins;
-#   `ellipsis`  true exactly when `kind == "set"` and the pattern carries `...`.
+#   `ellipsis`  true exactly when `kind == "set"` and the pattern carries `...`;
+#   `wholeArgumentBound`
+#               true exactly when the pattern binds the whole argument to a name: `x:`, `x@{ … }:`
+#               and `{ … }@x:`, with or without `...`. False for a set pattern with no `@` name and
+#               for a primop. Which name, and whether the body reads it, is not told.
 #
-# A FUNCTOR is read the way `functionArgs` reads it: `kind` and `ellipsis` describe the lambda the
-# call protocol applies, the head `applicability` reaches (`f.__functor f` for a one-step functor),
+# A FUNCTOR is read the way `functionArgs` reads it: `kind`, `ellipsis` and `wholeArgumentBound`
+# describe the lambda the call protocol applies, the head `applicability` reaches (`f.__functor f` for a one-step functor),
 # and `formals` is the functor's published claim where it publishes one. So a `door` reads "named" with its derived formals: its call syntax, not its
 # `__contract`.
 #
 # The domain is `isFunction` values. A non-function is refused at the record's WHNF, so `tryEval
 # (patternOf v)` observes it. Every other refusal fires only where its field is read, because the
-# two sources are independent: `kind` and `ellipsis` refuse a rendering the parse does not read, and
+# two sources are independent: `kind`, `ellipsis` and `wholeArgumentBound` refuse a rendering the
+# parse does not read, and
 # `formals` refuses a functor whose `__functionArgs` is not an attrset of booleans. Each is a
 # catchable `throw "gen-prelude.patternOf: …"`, so a reader of `kind` is never refused on `formals`.
 #
@@ -102,8 +107,8 @@ let
   # gen-rules d933ba8), and no reader could forward a call's arguments by pattern. And no builtin
   # exposes an ellipsis, so `{ a }` and `{ a, ... }` cannot be told apart under (c).
   #
-  # FAILURE MODE: an evaluator that changes this rendering makes every read of `kind` or `ellipsis`
-  # refuse by name (`formals` still serves).
+  # FAILURE MODE: an evaluator that changes this rendering makes every read of `kind`, `ellipsis` or
+  # `wholeArgumentBound` refuse by name (`formals` still serves).
   # bound once, outside `parse`, so an application allocates no regex thunk of its own
   headOf = match "<[?]xml version='1[.]0' encoding='utf-8'[?]>[[:space:]]*<expr>[[:space:]]*(<function>[[:space:]]*<(varpat) name=\"[^\"]*\" />|<function>[[:space:]]*<(attrspat)( ellipsis=\"1\")?( name=\"[^\"]*\")?>|<unevaluated />).*";
   parse =
@@ -124,16 +129,20 @@ let
         {
           kind = "named";
           ellipsis = false;
+          wholeArgumentBound = true;
         }
       else if elemAt m 2 != null then
         {
           kind = "set";
           ellipsis = elemAt m 3 != null;
+          # the name's VALUE is never read: a binder's spelling carries no meaning
+          wholeArgumentBound = elemAt m 4 != null;
         }
       else
         {
           kind = "primop";
           ellipsis = false;
+          wholeArgumentBound = false;
         }
     else
       refuse "the function's XML rendering is not a form this reader parses";
@@ -165,13 +174,13 @@ let
         )
       );
     in
-    # `kind` and `ellipsis` describe the applied lambda, `formals` the published claim, so each
+    # `kind`, `ellipsis` and `wholeArgumentBound` describe the applied lambda, `formals` the published claim, so each
     # field carries its own source's refusal; only a non-function refuses the record itself.
     if !(isFunction f) then
       refuse "the argument is not a function by prelude.isFunction (its type is ${typeOf f})"
     else
       {
-        inherit (shape) kind ellipsis;
+        inherit (shape) kind ellipsis wholeArgumentBound;
         formals =
           if isAttrs formals && all isBool (attrValues formals) then
             formals
