@@ -132,12 +132,20 @@ let
           wholeArgumentBound = true;
         }
       else if elemAt m 2 != null then
-        {
-          kind = "set";
-          ellipsis = elemAt m 3 != null;
-          # the name's VALUE is never read: a binder's spelling carries no meaning
-          wholeArgumentBound = elemAt m 4 != null;
-        }
+        # Two records, so the field is a constant and costs no thunk where it is not read. The
+        # name's VALUE is never read: a binder's spelling carries no meaning.
+        if elemAt m 4 != null then
+          {
+            kind = "set";
+            ellipsis = elemAt m 3 != null;
+            wholeArgumentBound = true;
+          }
+        else
+          {
+            kind = "set";
+            ellipsis = elemAt m 3 != null;
+            wholeArgumentBound = false;
+          }
       else
         {
           kind = "primop";

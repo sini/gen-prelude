@@ -146,10 +146,10 @@ Semantics are exactly those of the corresponding `builtins.*`.
   booleans. A reader of `kind` is never refused on `formals`, nor a reader of `formals` on the
   rendering. Each refusal is a catchable `throw "gen-prelude.patternOf: …"`. **Cost**, per
   application over applying nothing, the same on upstream Nix, Determinate and Lix: reading `kind`
-  or `wholeArgumentBound` costs 13 thunks (15 on a set pattern), `formals` alone 8, since it never
-  renders the lambda, and the whole record 14 (16). Reading `wholeArgumentBound` renders the pattern,
-  as `kind` does, so its allocation grows with the length of the pattern; unread, the field costs at
-  most 2 thunks and no call. A `door` call costs +3 thunks and +4.5 µs. A consumer pays it where it
+  or `wholeArgumentBound` costs 13 thunks (14 on a set pattern), `formals` alone 8, since it never
+  renders the lambda, and the whole record 14 (15). Reading `wholeArgumentBound` renders the pattern,
+  as `kind` does, so its allocation grows with the length of the pattern; unread, the field costs one
+  thunk and no function call. A `door` call costs +3 thunks and +4.5 µs. A consumer pays it where it
   reads a pattern.
 
   `wholeArgumentBound` says whether the pattern gives the whole argument a name. It is `true` for
