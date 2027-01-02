@@ -42,10 +42,12 @@ member:
 - **Vendored pure utilities** — the small set of `nixpkgs.lib` helpers the gen substrate
   actually uses (`genAttrs`, `filterAttrs`, `unique`, `fix`, …), copied here
   so the pure gen libraries can depend on gen-prelude instead of `nixpkgs.lib`. Each is
-  behavior-identical to its `lib.*` original.
+  behavior-identical to its `lib.*` original on valid inputs covered by `prelude-fidelity`, except
+  that `setAttrByPath`, `getAttrByPath`, `last`, and `init` refuse invalid or empty inputs with a
+  catchable, named `throw` where nixpkgs aborts.
 
 The mental model: wherever a pure gen lib would have written `lib.X`, it writes
-`prelude.X` instead and gets identical semantics with no `nixpkgs.lib` in its closure.
+`prelude.X` instead and gets matching valid-input semantics with no `nixpkgs.lib` in its closure.
 Downstream libraries — gen-graph (`phaseOrder` over condensation), gen-vars, gen-scope,
 gen-dispatch, and others — build on exactly this surface.
 
