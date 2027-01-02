@@ -378,7 +378,7 @@ cell is silently absent and the run stays green.
 
 The `ci/` directory is a separate flake (it pulls nixpkgs only to supply the `lib`
 oracle the fidelity suite compares against — the lib itself pulls nothing). It runs
-**310 tests across 17 suites** (`nix-unit --flake ./ci#tests` ⇒ `310/310 successful`). The four
+319 tests across 17 suites (`nix-unit --flake ./ci#tests` ⇒ `319/319 successful`) <!-- gen:tests -->. The four
 core suites:
 
 - **`entry`** (1) — the standalone-leaf check: the root `default.nix` is a nullary function
