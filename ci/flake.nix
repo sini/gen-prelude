@@ -14,5 +14,6 @@
       name = "gen-prelude";
       testModules = ./tests;
       specialArgs = { inherit genPrelude; };
+      extraModules = [ ./tests-process.nix ];
     };
 }

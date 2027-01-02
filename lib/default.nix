@@ -882,7 +882,7 @@ let
     else if !(builtins.hasContext lost) then
       kept
     else if isString kept then
-      builtins.appendContext kept (builtins.getContext lost)
+      kept + lost
     else if builtins.getContext (edgesOf kept + lost) == builtins.getContext (edgesOf kept) then
       kept
     else
