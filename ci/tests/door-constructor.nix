@@ -35,6 +35,19 @@ let
     name = "gen-probe.options";
     optional = [ "maxDepth" ];
   } (o: o);
+  optionsDemanding = door {
+    name = "gen-probe.options";
+    optional = [ "maxDepth" ];
+  } (o: o.maxDepth);
+  optionsLazy =
+    door
+      {
+        name = "gen-probe.options";
+        optional = [ "maxDepth" ];
+      }
+      (_: {
+        ok = true;
+      });
   # A curried door is a chain: an options door returning a record-operand door returning a
   # positional step.
   record = door {
@@ -171,6 +184,30 @@ in
     test-options-door-non-set-refused-at-application = {
       expr = refusedAtApplication (options [ ]);
       expected = true;
+    };
+    # Key-only emptiness check controls: valid unread options stay lazy, and open doors keep
+    # unread extra fields (`type` and `tape` alike) unforced.
+    test-options-door-valid-option-stays-lazy-when-unread = {
+      expr = refusedAtApplication (optionsLazy {
+        maxDepth = throw "unread-option";
+      });
+      expected = false;
+    };
+    test-open-door-extra-type-and-tape-stay-unread = {
+      expr = [
+        (open {
+          parent = 3;
+          type = throw "unread-type";
+        }).v
+        (open {
+          parent = 3;
+          tape = throw "unread-tape";
+        }).v
+      ];
+      expected = [
+        3
+        3
+      ];
     };
     test-curried-options-step-refused-at-application = {
       expr = refusedAtApplication (curried {
@@ -459,6 +496,64 @@ in
       test-unknown-option-named = {
         expr = options { colr = 1; };
         expectedError = pin "gen-probe[.]options" "'colr' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      # Unknown options with throwing values (`type` beside `tape` beside another unknown key) must
+      # refuse by name before forcing any option value; `args == { }` would probe `args.type`.
+      test-options-door-unknown-type-with-throwing-value-named = {
+        expr = options { type = throw "poisoned-type"; };
+        expectedError = pin "gen-probe[.]options" "'type' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-options-door-unknown-tape-with-throwing-value-named = {
+        expr = options { tape = throw "poisoned-tape"; };
+        expectedError = pin "gen-probe[.]options" "'tape' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-options-door-unknown-key-with-throwing-value-named = {
+        expr = options { colr = throw "poisoned-unknown"; };
+        expectedError = pin "gen-probe[.]options" "'colr' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      # Non-set malformed inputs still produce the named non-attrset refusal.
+      test-options-door-non-set-int-named = {
+        expr = options 42;
+        expectedError = pin "gen-probe[.]options" "the options must be an attrset, not a int [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-options-door-non-set-string-named = {
+        expr = options "str";
+        expectedError = pin "gen-probe[.]options" "the options must be an attrset, not a string [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-options-door-non-set-null-named = {
+        expr = options null;
+        expectedError = pin "gen-probe[.]options" "the options must be an attrset, not a null [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-options-door-non-set-list-named = {
+        expr = options [ ];
+        expectedError = pin "gen-probe[.]options" "the options must be an attrset, not a list [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      # Live demand control: when the body demands a valid throwing option, that throw still fires.
+      test-options-door-valid-option-throw-fires-when-demanded = {
+        expr = optionsDemanding { maxDepth = throw "live-option-demand"; };
+        expectedError = {
+          type = "ThrownError";
+          msg = "^live-option-demand$";
+        };
+      };
+      # Required-field closed door and open door controls with throwing `type` / `tape`.
+      test-closed-required-door-unknown-type-with-throwing-value-named = {
+        expr = closed {
+          hostName = 1;
+          type = throw "poisoned-type";
+        };
+        expectedError = pin "gen-probe[.]door" "'type' is not an option of this door; the options are closed [(]accepted: 'hostName', 'other'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-closed-required-door-unknown-tape-with-throwing-value-named = {
+        expr = closed {
+          hostName = 1;
+          tape = throw "poisoned-tape";
+        };
+        expectedError = pin "gen-probe[.]door" "'tape' is not an option of this door; the options are closed [(]accepted: 'hostName', 'other'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-open-door-missing-required-refuses-before-type-value = {
+        expr = open { type = throw "poisoned-type"; };
+        expectedError = pin "gen-probe[.]open" "required field 'parent' is missing [(]required: 'parent'[)] [(]in prelude[.]checkRequired[)]";
       };
       test-door-spec-typo-named = {
         expr = door {

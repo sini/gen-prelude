@@ -24,6 +24,32 @@ let
     next = recordSpec;
   } (o: record (r: id: [ id ]));
 
+  # Controls for the chained key-only emptiness check: demanding body, required-field step, and
+  # open step, each returning an independent record step.
+  controlRecordSpec = {
+    name = "gen-probe.nestCtl";
+    required = [ "parent" ];
+    open = true;
+  };
+  controlRecord = door controlRecordSpec;
+  nestedDemanding = door {
+    name = "gen-probe.nestCtl";
+    optional = [ "maxDepth" ];
+    next = controlRecordSpec;
+  } (o: controlRecord (r: _: o.maxDepth));
+  chainedRequired = door {
+    name = "gen-probe.nestReq";
+    required = [ "mode" ];
+    optional = [ "maxDepth" ];
+    next = controlRecordSpec;
+  } (o: controlRecord (r: id: [ id ]));
+  chainedOpen = door {
+    name = "gen-probe.nestOpen";
+    required = [ "mode" ];
+    open = true;
+    next = controlRecordSpec;
+  } (o: controlRecord (r: id: [ id ]));
+
   # N2: a declared next the body does not return (a different door; a non-door).
   otherDoor = door {
     name = "gen-probe.other";
@@ -151,6 +177,26 @@ in
     test-N1-chain-answers-through-the-empty-options-fast-path = {
       expr = nested { } { parent = null; } "a";
       expected = [ "a" ];
+    };
+    test-chained-options-door-valid-option-stays-lazy-when-unread = {
+      expr = nested { maxDepth = throw "unread-option"; } { parent = null; } "a";
+      expected = [ "a" ];
+    };
+    test-chained-open-door-extra-type-and-tape-stay-unread = {
+      expr = [
+        (chainedOpen {
+          mode = "x";
+          type = throw "unread-type";
+        } { parent = null; } "a")
+        (chainedOpen {
+          mode = "x";
+          tape = throw "unread-tape";
+        } { parent = null; } "a")
+      ];
+      expected = [
+        [ "a" ]
+        [ "a" ]
+      ];
     };
     test-N1-step-two-still-refuses-a-missing-field = {
       expr = refusedAtApplication (nested { } { });
@@ -338,6 +384,64 @@ in
       test-N2-drift-to-a-non-door-named = {
         expr = notADoor { maxDepth = 1; };
         expectedError = pin "gen-probe[.]drift" "the contract declares the next step 'gen-probe[.]nest', but the body returned a lambda [(]in prelude[.]door[)]";
+      };
+      # Chained closed-options-only door: unknown throwing options (`type` beside `tape` beside
+      # another unknown key) refuse by name before forcing any option value.
+      test-chained-options-door-unknown-type-with-throwing-value-named = {
+        expr = nested { type = throw "poisoned-type"; };
+        expectedError = pin "gen-probe[.]nest" "'type' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-options-door-unknown-tape-with-throwing-value-named = {
+        expr = nested { tape = throw "poisoned-tape"; };
+        expectedError = pin "gen-probe[.]nest" "'tape' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-options-door-unknown-key-with-throwing-value-named = {
+        expr = nested { colr = throw "poisoned-unknown"; };
+        expectedError = pin "gen-probe[.]nest" "'colr' is not an option of this door; the options are closed [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      # Chained non-set malformed inputs still produce the named non-attrset refusal.
+      test-chained-options-door-non-set-int-named = {
+        expr = nested 42;
+        expectedError = pin "gen-probe[.]nest" "the options must be an attrset, not a int [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-options-door-non-set-string-named = {
+        expr = nested "str";
+        expectedError = pin "gen-probe[.]nest" "the options must be an attrset, not a string [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-options-door-non-set-null-named = {
+        expr = nested null;
+        expectedError = pin "gen-probe[.]nest" "the options must be an attrset, not a null [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-options-door-non-set-list-named = {
+        expr = nested [ ];
+        expectedError = pin "gen-probe[.]nest" "the options must be an attrset, not a list [(]accepted: 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      # Live demand control on a chained door: a demanded valid throwing option still throws.
+      test-chained-options-door-valid-option-throw-fires-when-demanded = {
+        expr = nestedDemanding { maxDepth = throw "live-chained-option-demand"; } { parent = null; } "a";
+        expectedError = {
+          type = "ThrownError";
+          msg = "^live-chained-option-demand$";
+        };
+      };
+      # Chained required-field closed door and open door controls with throwing `type` / `tape`.
+      test-chained-required-door-unknown-type-with-throwing-value-named = {
+        expr = chainedRequired {
+          mode = "x";
+          type = throw "poisoned-type";
+        };
+        expectedError = pin "gen-probe[.]nestReq" "'type' is not an option of this door; the options are closed [(]accepted: 'mode', 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-required-door-unknown-tape-with-throwing-value-named = {
+        expr = chainedRequired {
+          mode = "x";
+          tape = throw "poisoned-tape";
+        };
+        expectedError = pin "gen-probe[.]nestReq" "'tape' is not an option of this door; the options are closed [(]accepted: 'mode', 'maxDepth'[)] [(]in prelude[.]checkOptions[)]";
+      };
+      test-chained-open-door-missing-required-refuses-before-type-value = {
+        expr = chainedOpen { type = throw "poisoned-type"; };
+        expectedError = pin "gen-probe[.]nestOpen" "required field 'mode' is missing [(]required: 'mode'[)] [(]in prelude[.]checkRequired[)]";
       };
       test-N4-next-spec-typo-named = {
         expr = door {

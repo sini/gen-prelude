@@ -559,7 +559,9 @@ let
           (
             if !open && required == [ ] then
               _: args:
-              if args == { } then
+              # Check emptiness by key count, not `== { }`, so an unknown `type` option is never
+              # probed for derivation equality before `checkOptions` refuses it by name.
+              if isAttrs args && attrNames args == [ ] then
                 body args
               else
                 let
@@ -605,7 +607,8 @@ let
           in
           if !open && required == [ ] then
             _: args:
-            if args == { } then
+            # Same key-only emptiness check as the unchained branch above.
+            if isAttrs args && attrNames args == [ ] then
               guard (body args)
             else
               let
